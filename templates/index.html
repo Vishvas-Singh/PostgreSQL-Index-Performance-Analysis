@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Index Performance Demo</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 40px;
+        }
+        .container {
+            display: flex;
+            gap: 40px;
+        }
+        .section {
+            flex: 1;
+            border: 1px solid #ccc;
+            padding: 20px;
+        }
+        input {
+            width: 200px;
+            padding: 5px;
+        }
+        button {
+            padding: 5px 15px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background-color: #f2f2f2;
+        }
+        .time {
+            margin: 10px 0;
+            font-weight: bold;
+        }
+        .search-box {
+            margin-bottom: 30px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Database Index Performance Demo</h1>
+    
+    <div class="container">
+        <!-- Without Index -->
+        <div class="section">
+            <h2>Without Index</h2>
+            
+            <div class="search-box">
+                <h3>Search Option 01: Single Table</h3>
+                <input type="text" id="search1-no" placeholder="Last name">
+                <button onclick="search('single', false, 'no')">Search</button>
+                <div id="time1-no" class="time"></div>
+                <div id="results1-no"></div>
+            </div>
+            
+            <div class="search-box">
+                <h3>Search Option 02: Join Query</h3>
+                <input type="text" id="search2-no" placeholder="Last name or course">
+                <button onclick="search('join', false, 'no')">Search</button>
+                <div id="time2-no" class="time"></div>
+                <div id="results2-no"></div>
+            </div>
+        </div>
+        
+        <!-- With Index -->
+        <div class="section">
+            <h2>With Index</h2>
+            
+            <div class="search-box">
+                <h3>Search Option 01: Single Table</h3>
+                <input type="text" id="search1-yes" placeholder="Last name">
+                <button onclick="search('single', true, 'yes')">Search</button>
+                <div id="time1-yes" class="time"></div>
+                <div id="results1-yes"></div>
+            </div>
+            
+            <div class="search-box">
+                <h3>Search Option 02: Join Query</h3>
+                <input type="text" id="search2-yes" placeholder="Last name or course">
+                <button onclick="search('join', true, 'yes')">Search</button>
+                <div id="time2-yes" class="time"></div>
+                <div id="results2-yes"></div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        function search(type, useIndex, suffix) {
+            const num = type === 'single' ? '1' : '2';
+            const searchTerm = document.getElementById('search' + num + '-' + suffix).value;
+            
+            fetch('/search', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    search_type: type,
+                    use_index: useIndex,
+                    search_term: searchTerm
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('time' + num + '-' + suffix).innerHTML = 
+                    'Execution Time: ' + data.execution_time + ' ms';
+                
+                let html = '<table><tr>';
+                if (type === 'single') {
+                    html += '<th>ID</th><th>First Name</th><th>Last Name</th><th>Email</th><th>Major</th></tr>';
+                    data.results.forEach(row => {
+                        html += '<tr><td>' + row[0] + '</td><td>' + row[1] + '</td><td>' + 
+                                row[2] + '</td><td>' + row[3] + '</td><td>' + row[4] + '</td></tr>';
+                    });
+                } else {
+                    html += '<th>ID</th><th>First Name</th><th>Last Name</th><th>Course</th><th>Grade</th></tr>';
+                    data.results.forEach(row => {
+                        html += '<tr><td>' + row[0] + '</td><td>' + row[1] + '</td><td>' + 
+                                row[2] + '</td><td>' + row[3] + '</td><td>' + row[4] + '</td></tr>';
+                    });
+                }
+                html += '</table>';
+                document.getElementById('results' + num + '-' + suffix).innerHTML = html;
+            });
+        }
+    </script>
+</body>
+</html>
